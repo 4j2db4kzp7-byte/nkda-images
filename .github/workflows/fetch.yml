@@ -11,15 +11,15 @@ jobs:
         run: |
           mkdir -p fetched
           UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
-          curl -sL -A "$UA" -o fetched/tmdb_backdrops.html -w "tmdb %{http_code}\n" "https://www.themoviedb.org/tv/154385-beef/images/backdrops" || true
-          curl -sL -A "$UA" -o fetched/tudum.html -w "tudum %{http_code}\n" "https://www.netflix.com/tudum/articles/beef-date-announcement-first-look-photos" || true
-          grep -ho 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' fetched/*.html | sort -u | head -80 > fetched/urls.txt || true
-          wc -l fetched/urls.txt
+          curl -sL -A "$UA" -o fetched_sm/tmdb_backdrops.html -w "tmdb %{http_code}\n" "https://www.themoviedb.org/movie/969681-spider-man-brand-new-day/images/backdrops" || true
+          curl -sL -A "$UA" -o fetched_sm/tudum.html -w "tudum %{http_code}\n" "https://www.netflix.com/tudum/articles/beef-date-announcement-first-look-photos" || true
+          grep -ho 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' fetched_sm/*.html | sort -u | head -80 > fetched_sm/urls.txt || true
+          wc -l fetched_sm/urls.txt
       - name: images
         run: |
-          mkdir -p fetched/img
-          while read u; do f=$(basename "$u"); curl -sL -o "fetched/img/$f" "${u/original/w1280}"; done < fetched/urls.txt
-          ls fetched/img | wc -l
+          mkdir -p fetched_sm/img
+          while read u; do f=$(basename "$u"); curl -sL -o "fetched_sm/img/$f" "${u/original/w1280}"; done < fetched_sm/urls.txt
+          ls fetched_sm/img | wc -l
       - name: commit
         run: |
           git config user.name bot; git config user.email bot@example.com
