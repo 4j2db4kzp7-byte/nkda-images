@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: fetch
         run: |
-          mkdir -p fetched
+          mkdir -p fetched_sm
           UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
           curl -sL -A "$UA" -o fetched_sm/tmdb_backdrops.html -w "tmdb %{http_code}\n" "https://www.themoviedb.org/movie/969681-spider-man-brand-new-day/images/backdrops" || true
           curl -sL -A "$UA" -o fetched_sm/tudum.html -w "tudum %{http_code}\n" "https://www.netflix.com/tudum/articles/beef-date-announcement-first-look-photos" || true
