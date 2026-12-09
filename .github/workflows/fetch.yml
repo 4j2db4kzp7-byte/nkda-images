@@ -15,6 +15,11 @@ jobs:
           curl -sL -A "$UA" -o fetched/tudum.html -w "tudum %{http_code}\n" "https://www.netflix.com/tudum/articles/beef-date-announcement-first-look-photos" || true
           grep -ho 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' fetched/*.html | sort -u | head -80 > fetched/urls.txt || true
           wc -l fetched/urls.txt
+      - name: images
+        run: |
+          mkdir -p fetched/img
+          while read u; do f=$(basename "$u"); curl -sL -o "fetched/img/$f" "${u/original/w1280}"; done < fetched/urls.txt
+          ls fetched/img | wc -l
       - name: commit
         run: |
           git config user.name bot; git config user.email bot@example.com
