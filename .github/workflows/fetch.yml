@@ -1,0 +1,21 @@
+name: fetch
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  f:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        run: |
+          mkdir -p fetched
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          curl -sL -A "$UA" -o fetched/tmdb_backdrops.html -w "tmdb %{http_code}\n" "https://www.themoviedb.org/tv/154385-beef/images/backdrops" || true
+          curl -sL -A "$UA" -o fetched/tudum.html -w "tudum %{http_code}\n" "https://www.netflix.com/tudum/articles/beef-date-announcement-first-look-photos" || true
+          grep -ho 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' fetched/*.html | sort -u | head -80 > fetched/urls.txt || true
+          wc -l fetched/urls.txt
+      - name: commit
+        run: |
+          git config user.name bot; git config user.email bot@example.com
+          git add fetched; git commit -m "fetched" || true; git push
