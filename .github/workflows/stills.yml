@@ -20,6 +20,7 @@ jobs:
           ITEMS: ${{ inputs.items }}
           N: ${{ inputs.n }}
         run: |
+          set +e
           UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
           mkdir -p stills
           IFS=';' read -ra A <<< "$ITEMS"
@@ -27,11 +28,15 @@ jobs:
             key="${it%%=*}"; rest="${it#*=}"; typ="${rest%%:*}"; q="${rest#*:}"
             if [[ "$q" =~ ^[0-9]+$ ]]; then id="$q"; else
               enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote_plus(sys.argv[1]))" "$q")
-              curl -sL -A "$UA" -o /tmp/s.html "https://www.themoviedb.org/search/$typ?query=$enc"
+              sleep 6; curl -sL -A "$UA" -o /tmp/s.html "https://www.themoviedb.org/search/$typ?query=$enc"
               id=$(grep -o "href=\"/$typ/[0-9]*" /tmp/s.html | head -1 | grep -o '[0-9]*$')
             fi
             d="stills/$key"; mkdir -p "$d"
-            curl -sL -A "$UA" -o /tmp/b.html -w "$key $typ $id %{http_code}\n" "https://www.themoviedb.org/$typ/$id/images/backdrops"
+            for try in 1 2 3 4 5; do
+              code=$(curl -sL -A "$UA" -H "Accept-Language: en-US,en;q=0.9" -H "Accept: text/html,application/xhtml+xml" -o /tmp/b.html -w "%{http_code}" "https://www.themoviedb.org/$typ/$id/images/backdrops")
+              echo "$key $typ $id try$try $code"; [ "$code" = 200 ] && break; sleep 20
+            done
+            sleep 6
             echo "$id" > "$d/id.txt"; grep -o '<title>[^<]*' /tmp/b.html | head -1 > "$d/title.txt"
             grep -o 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' /tmp/b.html | grep -v '/w[0-9]*_and_h' | sort -u | head -n "$N" > /tmp/u.txt
             grep -o 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' /tmp/b.html | sort -u | head -n "$N" > /tmp/u2.txt
