@@ -1,0 +1,45 @@
+name: stills
+on:
+  workflow_dispatch:
+    inputs:
+      items:
+        description: "key=type:idOrQuery;..."
+        required: true
+      n:
+        description: "max images per item"
+        default: "14"
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch
+        env:
+          ITEMS: ${{ inputs.items }}
+          N: ${{ inputs.n }}
+        run: |
+          UA="Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120 Safari/537.36"
+          mkdir -p stills
+          IFS=';' read -ra A <<< "$ITEMS"
+          for it in "${A[@]}"; do
+            key="${it%%=*}"; rest="${it#*=}"; typ="${rest%%:*}"; q="${rest#*:}"
+            if [[ "$q" =~ ^[0-9]+$ ]]; then id="$q"; else
+              enc=$(python3 -c "import urllib.parse,sys;print(urllib.parse.quote_plus(sys.argv[1]))" "$q")
+              curl -sL -A "$UA" -o /tmp/s.html "https://www.themoviedb.org/search/$typ?query=$enc"
+              id=$(grep -o "href=\"/$typ/[0-9]*" /tmp/s.html | head -1 | grep -o '[0-9]*$')
+            fi
+            d="stills/$key"; mkdir -p "$d"
+            curl -sL -A "$UA" -o /tmp/b.html -w "$key $typ $id %{http_code}\n" "https://www.themoviedb.org/$typ/$id/images/backdrops"
+            echo "$id" > "$d/id.txt"; grep -o '<title>[^<]*' /tmp/b.html | head -1 > "$d/title.txt"
+            grep -o 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' /tmp/b.html | grep -v '/w[0-9]*_and_h' | sort -u | head -n "$N" > /tmp/u.txt
+            grep -o 'https://[^"\\ ]*image.tmdb.org[^"\\ ]*' /tmp/b.html | sort -u | head -n "$N" > /tmp/u2.txt
+            [ -s /tmp/u.txt ] || cp /tmp/u2.txt /tmp/u.txt
+            while read u; do f=$(basename "$u"); curl -sL -A "$UA" -o "$d/$f" "$(echo "$u" | sed -E 's#/t/p/[^/]+/#/t/p/w1280/#')"; done < /tmp/u.txt
+            ls "$d" | wc -l
+          done
+      - name: commit
+        run: |
+          git config user.name bot; git config user.email bot@example.com
+          git add stills; git commit -m "stills" || true; git push
